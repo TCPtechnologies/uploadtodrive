@@ -148,7 +148,7 @@
       <button id="btnSignIn" class="primary small" type="button">Sign in with Google</button>
       <button id="btnOpenFolder" class="small" type="button">Open Drive folder</button>
     </div>
-    <p class="muted small-text">Recordings go to a "Live Video Upload" folder in your own Google Drive, one sub-folder per
+    <p class="muted small-text">Recordings go to a "Live Recorded Videos" folder in your own Google Drive, one sub-folder per
       recording. The page can only see files it created. You can move or rename the folder in Drive.</p>
     <div class="grid2">
       <label>Quality <select id="sQuality"></select></label>
@@ -178,7 +178,7 @@
   <footer class="about">
     <p><b>About Live Video Upload to Drive.</b> Records video from your phone's camera in one-minute parts and uploads each part to
       your own Google Drive while you record, so a recording is safe even if the phone is lost or the page closes.
-      You sign in with Google; the page can see only the files it creates, in a "Live Video Upload" folder in your Drive.
+      You sign in with Google; the page can see only the files it creates, in a "Live Recorded Videos" folder in your Drive.
       Nothing is sent to any other server.</p>
     <p><a href="privacy.html">Privacy policy</a></p>
   </footer>
@@ -194,7 +194,7 @@
     segmentSeconds: 60,
   };
   const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
-  const ROOT_FOLDER_NAME = 'Live Video Upload';
+  const ROOT_FOLDER_NAME = 'Live Recorded Videos';
   const FOLDER_MIME = 'application/vnd.google-apps.folder';
   // Local tests only: #test-drive=http://127.0.0.1:18083&test-token=… replaces Google with a stand-in server.
   const TEST = (() => {
@@ -412,7 +412,7 @@
     if (!id) {
       id = await findFolder(ROOT_FOLDER_NAME, 'root');
       if (!id) {
-        id = await createFolder(ROOT_FOLDER_NAME, 'root', 'Recordings from the Live Video Upload page. One folder per session.');
+        id = await createFolder(ROOT_FOLDER_NAME, 'root', 'Recordings from the Live Video Upload to Drive page. One folder per session.');
         log(`Created the "${ROOT_FOLDER_NAME}" folder in your Google Drive.`);
       }
     }
