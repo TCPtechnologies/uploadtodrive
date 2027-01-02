@@ -189,6 +189,7 @@
   details { margin-top: 16px; }
   summary { cursor: pointer; font-weight: 700; color: var(--muted); }
   .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+  .note a, .tip a { color: #9fd8ff; font-weight: 700; }
   pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; margin: 12px 0 0; color: #c9d1ec;
     background: #0b0d1b; border-radius: 12px; padding: 12px; min-height: 120px; }
 
@@ -221,6 +222,7 @@
   <symbol id="i-video" viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></symbol>
   <symbol id="i-video-off" viewBox="0 0 24 24"><path d="M21 6.5l-4 4V7c0-.55-.45-1-1-1H9.82L21 17.18V6.5zM3.27 2 2 3.27 4.73 6H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.21 0 .39-.08.54-.18L19.73 21 21 19.73 3.27 2z"/></symbol>
   <symbol id="i-flip" viewBox="0 0 24 24"><path d="M20 5h-3.17L15 3H9L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-5 11.5V14H9v2.5L5.5 13 9 9.5V12h6V9.5l3.5 3.5-3.5 3.5z"/></symbol>
+  <symbol id="i-join" viewBox="0 0 24 24"><path d="M17 20.41 18.41 19 15 15.59 13.59 17 17 20.41zM7.5 8H11v5.59L5.59 19 7 20.41l6-6V8h3.5L12 3.5 7.5 8z"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
   <symbol id="i-folder" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></symbol>
@@ -292,6 +294,7 @@
     </div>
     <p id="saveHint" class="note hidden">Some parts are not in Drive yet. They keep uploading on their own. If your internet is poor, you can save a copy of them here.</p>
     <ul id="list" class="list"></ul>
+    <p id="joinHint" class="note hidden">Want one video? <a href="https://tcptechnologies.github.io/video-joiner/" target="_blank" rel="noopener">Join these parts with Video Joiner</a>, best on a computer.</p>
     <div id="earlier" class="hidden">
       <h3>Earlier recordings, still uploading</h3>
       <ul id="listEarlier" class="list"></ul>
@@ -314,6 +317,7 @@
     <button id="mAbout" class="menu-item" type="button"><svg><use href="#i-info"/></svg>How it works</button>
     <button id="mSettings" class="menu-item" type="button"><svg><use href="#i-gear"/></svg>Settings</button>
     <button id="mFolder" class="menu-item" type="button"><svg><use href="#i-folder"/></svg>Open Drive folder</button>
+    <a class="menu-item" href="https://tcptechnologies.github.io/video-joiner/" target="_blank" rel="noopener"><svg><use href="#i-join"/></svg>Join parts into one video</a>
     <button id="mLogs" class="menu-item" type="button"><svg><use href="#i-logs"/></svg>Logs</button>
     <a class="menu-item" href="../privacy.html" target="_blank" rel="noopener"><svg><use href="#i-shield"/></svg>Privacy policy</a>
     <button id="mSignOut" class="menu-item danger" type="button"><svg><use href="#i-logout"/></svg>Sign out</button>
@@ -373,6 +377,10 @@
       <li><span>Start the camera and tap the red button. The video is cut into short parts, one minute each unless you change it.</span></li>
       <li><span>Each part uploads as you go. Tap Stop to end the recording. The next one gets its own folder.</span></li>
     </ol>
+    <h3>Want it as one video?</h3>
+    <p class="tip">Your recording is saved in parts. Open <a href="https://tcptechnologies.github.io/video-joiner/" target="_blank" rel="noopener">Video Joiner</a> on a computer, sign in with the same
+      Google account and download it as a single video. Recordings from the Android app always join into one. Recordings
+      from this web page may come out as two or more if you flipped the camera while recording.</p>
     <h3>Make it yours</h3>
     <p class="tip">Change video quality, part length and sound in Settings. Videos go to a <b>Live Recorded Videos</b>
       folder, which you can rename or move in Google Drive.</p>
@@ -1294,6 +1302,7 @@
     el.parts.classList.toggle('hidden', !el.list.children.length && !el.listEarlier.children.length);
     el.partsTitle.textContent = rec.active ? 'This recording' : 'Last recording';
     el.earlier.classList.toggle('hidden', !el.listEarlier.children.length);
+    el.joinHint.classList.toggle('hidden', rec.active || pending > 0 || view.done < 2);
     // Offered only when an upload is in trouble, not during a normal upload.
     const stuck = pending > 1 || up.queue.some((i) => i.status === 'retry');
     el.btnRetry.classList.toggle('hidden', !stuck);
