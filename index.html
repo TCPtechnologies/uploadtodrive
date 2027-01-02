@@ -3,186 +3,409 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#07080f">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <title>Live Video Upload to Drive</title>
 <style>
   :root {
     color-scheme: dark;
-    --bg: #0f1115; --panel: #181b22; --line: #2a2f3a; --text: #e8eaf0; --muted: #9aa3b2;
-    --accent: #3b82f6; --red: #ef4444; --green: #22c55e; --amber: #f59e0b;
+    --bg: #07080f; --card: #121528; --card2: #1a1e37; --line: #2a3054; --text: #f5f7ff; --muted: #aab2d1;
+    --violet: #8b5cf6; --blue: #2f7bff; --cyan: #22d3ee; --pink: #ff3d71; --orange: #ff8a3d;
+    --green: #2ee59d; --amber: #ffc043;
+    --brand: linear-gradient(135deg, #8b5cf6 0%, #2f7bff 52%, #22d3ee 100%);
+    --hot: linear-gradient(135deg, #ff3d71, #ff8a3d);
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  main { max-width: 760px; margin: 0 auto; padding: 12px; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-  h1 { font-size: 17px; margin: 0; font-weight: 600; }
-  h2 { font-size: 15px; margin: 0; }
-  .muted { color: var(--muted); }
-  .small-text { font-size: 13px; margin: 8px 0 0; }
-  .pill { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--panel);
-    border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
-  .pill.rec { color: #fff; background: var(--red); border-color: var(--red); }
-  .pill.up { color: #bcd3f7; border-color: #23395e; }
-  .pill.ok { color: var(--green); border-color: #1f5135; }
-
-  .stage { position: relative; background: #000; border-radius: 12px; overflow: hidden; width: 100%;
-    aspect-ratio: 3 / 4; max-height: 62vh; display: flex; align-items: center; justify-content: center; }
-  @media (orientation: landscape) { .stage { aspect-ratio: 16 / 9; } }
-  video { width: 100%; height: 100%; object-fit: contain; background: #000; }
-  video.mirror { transform: scaleX(-1); }
-  .placeholder { position: absolute; color: var(--muted); text-align: center; padding: 20px; }
-  .ov { position: absolute; font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    background: rgba(0,0,0,.6); padding: 6px 9px; border-radius: 8px; }
-  .ov.tl { top: 10px; left: 10px; }
-  .ov.tr { top: 10px; right: 10px; }
-  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--red);
-    margin-right: 6px; animation: blink 1s infinite; }
-  @keyframes blink { 50% { opacity: .25; } }
+  html { background: var(--bg); }
+  body { margin: 0; min-height: 100vh; color: var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(700px 380px at -10% -5%, rgba(139,92,246,.35), transparent 70%),
+                radial-gradient(600px 340px at 110% 8%, rgba(34,211,238,.22), transparent 70%),
+                radial-gradient(700px 500px at 50% 110%, rgba(255,61,113,.16), transparent 70%);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  main { max-width: 620px; margin: 0 auto; padding: 10px 14px 20px; }
   .hidden { display: none !important; }
+  svg { width: 24px; height: 24px; fill: currentColor; flex: none; }
+  button { font: inherit; color: var(--text); background: var(--card2); border: 1px solid var(--line);
+    padding: 10px 16px; border-radius: 999px; cursor: pointer; touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent; }
+  button:disabled { opacity: .4; cursor: default; }
+  button.primary { background: var(--brand); border: 0; color: #fff; font-weight: 700; }
+  button.small { padding: 7px 12px; font-size: 13px; }
+  button.wide { width: 100%; padding: 14px; margin-top: 16px; }
+  :focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
 
-  .controls { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; margin: 10px 0 4px; }
-  button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
-    padding: 12px 14px; border-radius: 10px; cursor: pointer; touch-action: manipulation; }
-  button:disabled { opacity: .45; cursor: default; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-  button.stop { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
-  button.small { padding: 7px 10px; font-size: 13px; }
-  .hint { font-size: 12.5px; color: var(--muted); margin: 4px 2px 8px; }
+  .app-banner { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding: 9px 10px 9px 12px;
+    border-radius: 16px; background: linear-gradient(135deg, #0f9f74, #1f6fd6); color: #fff; text-decoration: none; }
+  .app-banner span { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.3; }
+  .app-banner b { display: block; font-size: 14.5px; }
+  .app-banner em { font-style: normal; font-weight: 800; font-size: 13px; background: #fff; color: #0b3b78;
+    padding: 7px 14px; border-radius: 999px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .icon-btn { width: 42px; height: 42px; padding: 0; border-radius: 14px; display: inline-flex;
+    align-items: center; justify-content: center; flex: none; }
+  .logo { width: 38px; height: 38px; border-radius: 12px; background: var(--brand); display: inline-flex;
+    align-items: center; justify-content: center; flex: none; box-shadow: 0 6px 18px rgba(47,123,255,.45); }
+  .logo svg { fill: #fff; }
+  h1 { font-size: 19px; margin: 0; font-weight: 800; letter-spacing: -.01em; }
+  h1 em { font-style: normal; background: var(--brand); -webkit-background-clip: text; background-clip: text;
+    color: transparent; }
 
-  .banner { margin: 8px 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; border: 1px solid; }
-  .banner.warn { background: #2a2110; border-color: #5c4513; color: #fcd38d; }
-  .banner.err { background: #2a1414; border-color: #6b2121; color: #fca5a5; }
+  .account { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; margin-bottom: 12px;
+    border-radius: 20px; border: 2px solid transparent;
+    background: linear-gradient(var(--card), var(--card)) padding-box, var(--brand) border-box; }
+  .account.in { border-width: 1px;
+    background: linear-gradient(var(--card), var(--card)) padding-box,
+                linear-gradient(135deg, rgba(46,229,157,.8), rgba(34,211,238,.35)) border-box; }
+  .account.attention { background: linear-gradient(var(--card), var(--card)) padding-box, var(--hot) border-box; }
+  .avatar { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 18px; color: #fff; background: var(--card2); flex: none; }
+  .account.in .avatar { background: var(--brand); }
+  .who { flex: 1; min-width: 0; }
+  .who strong { display: block; font-size: 15px; }
+  .who span { display: block; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; }
+  .account.in .who span { color: var(--green); font-weight: 600; }
+  .account.attention .who span { color: var(--amber); }
+  .gbtn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff;
+    color: #1f1f1f; border: 0; font-weight: 700; padding: 12px; }
+  .gbtn svg { width: 20px; height: 20px; }
+  .folder-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; padding: 8px 12px; }
+  .folder-btn svg { width: 18px; height: 18px; color: var(--amber); }
 
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
-  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 4px; text-align: center; min-width: 0; }
-  .stat b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .stat span { font-size: 11px; color: var(--muted); }
+  .stage { position: relative; overflow: hidden; width: 100%; aspect-ratio: 3 / 4; max-height: 60vh;
+    border-radius: 28px; background: #000; border: 1px solid var(--line); box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+  @media (orientation: landscape) { .stage { aspect-ratio: 16 / 9; max-height: 82vh; } }
+  .stage.rec { border-color: var(--pink); box-shadow: 0 0 0 2px var(--pink), 0 14px 50px rgba(255,61,113,.35); }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .stage:not(.live) video { opacity: 0; }
+  video.mirror { transform: scaleX(-1); }
+  .placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; padding: 20px 20px 100px;
+    background: radial-gradient(420px 300px at 30% 20%, rgba(139,92,246,.45), transparent 70%),
+                radial-gradient(420px 300px at 80% 60%, rgba(34,211,238,.28), transparent 70%), #10132a; }
+  .placeholder .art { width: 92px; height: 92px; border-radius: 30px; background: var(--brand); display: flex;
+    align-items: center; justify-content: center; box-shadow: 0 16px 40px rgba(47,123,255,.5); }
+  .placeholder .art svg { width: 52px; height: 52px; fill: #fff; }
+  .placeholder p { margin: 14px 0 0; font-size: 20px; font-weight: 800; }
+  .placeholder span { color: var(--muted); font-size: 14px; margin-top: 4px; max-width: 280px; }
+  .ov { position: absolute; top: 14px; font-weight: 700; font-size: 14px; padding: 7px 12px; border-radius: 999px;
+    background: rgba(8,9,18,.62); font-variant-numeric: tabular-nums; z-index: 2; }
+  .ov.tl { left: 14px; background: var(--pink); }
+  .ov.tr { right: 14px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #fff; margin-right: 6px;
+    animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .progress { position: absolute; left: 14px; right: 14px; top: 56px; height: 5px; border-radius: 9px;
+    background: rgba(255,255,255,.2); overflow: hidden; z-index: 2; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--brand); }
 
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 10px 0; }
-  summary { cursor: pointer; font-weight: 600; }
-  .row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .controls { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: grid;
+    grid-template-columns: 1fr auto 1fr; align-items: end; justify-items: center; padding: 34px 10px 12px;
+    background: linear-gradient(transparent, rgba(0,0,0,.78)); }
+  .controls button { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none;
+    border: 0; padding: 0; border-radius: 16px; font-size: 12.5px; font-weight: 700; text-shadow: 0 1px 4px #000; }
+  .stage:not(.live) .controls button:not(.shutter) { visibility: hidden; }
+  .controls .round { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center;
+    justify-content: center; background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35); }
+  .shutter .core { width: 76px; height: 76px; border-radius: 50%; border: 4px solid #fff; display: flex;
+    align-items: center; justify-content: center; background: var(--brand); transition: background .2s; }
+  .shutter .core svg { width: 36px; height: 36px; fill: #fff; }
+  .shutter .core i { display: none; }
+  .shutter[data-state="record"] .core, .shutter[data-state="stop"] .core { background: rgba(0,0,0,.35); }
+  .shutter[data-state="record"] .core svg, .shutter[data-state="stop"] .core svg { display: none; }
+  .shutter[data-state="record"] .core i { display: block; width: 58px; height: 58px; border-radius: 50%;
+    background: var(--hot); }
+  .shutter[data-state="stop"] .core i { display: block; width: 30px; height: 30px; border-radius: 8px;
+    background: var(--pink); }
+
+  .quick { display: flex; width: 100%; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px;
+    background: none; border: 0; padding: 12px 0 2px; border-radius: 12px; }
+  .quick span { font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px; }
+  .quick span:nth-of-type(1) { background: rgba(139,92,246,.22); color: #cdbbff; }
+  .quick span:nth-of-type(2) { background: rgba(34,211,238,.18); color: #9ff0fb; }
+  .quick span:nth-of-type(3) { background: rgba(255,138,61,.2); color: #ffc59e; }
+  .quick svg { width: 20px; height: 20px; color: var(--muted); }
+
+  .banner { margin: 10px 0; padding: 12px 14px; border-radius: 16px; font-size: 14px; border: 1px solid; }
+  .banner.warn { background: #33270d; border-color: #8a6a16; color: #ffe29a; }
+  .banner.err { background: #3a1322; border-color: #93294a; color: #ffc2d2; }
+  .banner button { margin-top: 10px; display: block; }
+
+  .status { display: flex; align-items: center; gap: 14px; margin: 12px 0; padding: 14px 16px; border-radius: 20px;
+    background: var(--card); border: 1px solid var(--line); }
+  .status .badge { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center;
+    justify-content: center; background: var(--brand); flex: none; }
+  .status .badge svg { fill: #fff; }
+  .status.ok .badge { background: linear-gradient(135deg, #10b981, #2ee59d); }
+  .status.rec .badge, .status.warn .badge { background: var(--hot); }
+  .status.up .badge svg { animation: rise 1.2s ease-in-out infinite; }
+  @keyframes rise { 50% { transform: translateY(-4px); } }
+  .status strong { display: block; font-size: 16px; }
+  .status span { display: block; color: var(--muted); font-size: 13.5px; }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 14px; margin: 12px 0; }
+  .row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .row-head > div { display: flex; gap: 6px; }
-  .list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 280px; overflow: auto; }
-  .list li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; padding: 7px 2px;
-    border-top: 1px solid var(--line); font-size: 13.5px; align-items: center; }
+  h2 { font-size: 16px; margin: 0; }
+  h3 { font-size: 13px; margin: 14px 0 0; color: var(--amber); }
+  .list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 300px; overflow: auto; }
+  .list li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 2px;
+    border-top: 1px solid var(--line); font-size: 14px; }
   .list li:first-child { border-top: 0; }
-  .list .mt { color: var(--muted); }
+  .list .nm { font-weight: 700; }
+  .list .mt { color: var(--muted); font-size: 13px; }
+  .st { font-weight: 700; font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--card2); }
   .st.queued { color: var(--muted); }
-  .st.uploading { color: #93c5fd; }
-  .st.retry { color: var(--amber); }
+  .st.uploading { color: #a5d8ff; background: rgba(47,123,255,.25); }
+  .st.retry { color: var(--amber); background: rgba(255,192,67,.16); }
+  .st.done { background: rgba(46,229,157,.16); }
   .st.done a { color: var(--green); text-decoration: none; }
 
-  label { display: block; font-size: 13px; color: var(--muted); margin-top: 10px; }
-  input, select { display: block; width: 100%; margin-top: 4px; font: inherit; font-size: 16px; color: var(--text);
-    background: #0f1218; border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; }
-  label.check { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 15px; }
-  label.check input { width: auto; margin: 0; }
-  .inline { display: flex; gap: 6px; align-items: stretch; }
-  .inline input { flex: 1; }
-  .inline button { margin-top: 4px; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; align-items: end; }
-  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .warn-text { color: var(--amber); }
-  .about { margin: 18px 2px 8px; font-size: 13px; color: var(--muted); }
-  .about p { margin: 0 0 8px; }
-  .about a { color: #93c5fd; }
-  .account { margin: 4px 0 0; font-size: 15px; word-break: break-all; }
-  .account.attention { color: var(--amber); }
-  .banner button { margin-top: 8px; display: block; }
-  pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; max-height: 260px; overflow: auto; margin: 8px 0 0; color: #c9d1dc; }
+  footer { margin: 20px 4px 4px; font-size: 12.5px; color: var(--muted); text-align: center; }
+  footer a { color: #9fd8ff; }
+
+  dialog { border: 0; padding: 0; color: var(--text); background: var(--card); overflow: auto;
+    overscroll-behavior: contain; }
+  dialog:not([open]) { display: none; }
+  dialog::backdrop { background: rgba(3,4,10,.72); }
+  .sheet { width: 100%; max-width: 560px; max-height: 90vh; margin: auto auto 0; border-radius: 28px 28px 0 0; }
+  @media (min-width: 600px) { .sheet { margin: auto; border-radius: 28px; } }
+  .sheet .pad { padding: 18px 18px calc(20px + env(safe-area-inset-bottom)); }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .sheet-head h2 { font-size: 20px; }
+  .drawer { width: 300px; max-width: 84vw; height: 100%; max-height: 100%; margin: 0 auto 0 0;
+    border-radius: 0 28px 28px 0; }
+  .drawer .pad { min-height: 100%; padding: calc(20px + env(safe-area-inset-top)) 14px 20px; }
+  .drawer .me { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .drawer .me div { min-width: 0; }
+  .drawer .me span { display: block; font-size: 13px; color: var(--muted); word-break: break-all; }
+  .menu-item { display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 12px; background: none;
+    border: 0; border-radius: 14px; color: var(--text); text-decoration: none; font-weight: 600; text-align: left; }
+  .menu-item:hover { background: var(--card2); }
+  .menu-item svg { color: var(--cyan); }
+  .menu-item.danger svg, .menu-item.danger { color: #ff8fab; }
+
+  label { display: block; font-size: 13.5px; color: var(--muted); margin-top: 14px; }
+  input, select { display: block; width: 100%; margin-top: 6px; font: inherit; color: var(--text);
+    background: #0b0d1b; border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  label.check { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 16px; }
+  label.check input { width: 22px; height: 22px; margin: 0; accent-color: var(--blue); }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; font-weight: 700; color: var(--muted); }
+  .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+  .note a, .tip a { color: #9fd8ff; font-weight: 700; }
+  pre { white-space: pre-wrap; word-break: break-word; font-size: 12px; margin: 12px 0 0; color: #c9d1ec;
+    background: #0b0d1b; border-radius: 12px; padding: 12px; min-height: 120px; }
+
+  .hero { text-align: center; position: relative; }
+  .hero .icon-btn { position: absolute; right: 0; top: 0; }
+  .about .primary.wide { position: sticky; bottom: 12px; box-shadow: 0 0 0 12px var(--card); }
+  .hero .logo { width: 72px; height: 72px; border-radius: 24px; }
+  .hero .logo svg { width: 42px; height: 42px; }
+  .hero h2 { font-size: 24px; margin: 14px 0 6px; line-height: 1.2; }
+  .hero p { margin: 0; color: var(--muted); }
+  .about h3 { font-size: 15px; color: var(--text); margin: 20px 0 10px; }
+  .uses { display: grid; gap: 10px; }
+  .uses div { display: flex; gap: 14px; border-radius: 18px; padding: 14px; font-size: 13.5px; color: #e4e8ff; }
+  .uses b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .uses i { font-style: normal; font-size: 30px; }
+  .uses div:nth-child(1) { background: rgba(139,92,246,.24); }
+  .uses div:nth-child(2) { background: rgba(34,211,238,.18); }
+  .steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  .steps li { counter-increment: s; display: flex; gap: 12px; margin-bottom: 10px; font-size: 14px; }
+  .steps li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--brand);
+    display: flex; align-items: center; justify-content: center; font-weight: 800; flex: none; }
+  .tip { background: var(--card2); border-radius: 16px; padding: 12px 14px; font-size: 13.5px; margin: 0; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 </style>
 </head>
 <body>
+<svg style="display:none">
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></symbol>
+  <symbol id="i-video-off" viewBox="0 0 24 24"><path d="M21 6.5l-4 4V7c0-.55-.45-1-1-1H9.82L21 17.18V6.5zM3.27 2 2 3.27 4.73 6H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.21 0 .39-.08.54-.18L19.73 21 21 19.73 3.27 2z"/></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M20 5h-3.17L15 3H9L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-5 11.5V14H9v2.5L5.5 13 9 9.5V12h6V9.5l3.5 3.5-3.5 3.5z"/></symbol>
+  <symbol id="i-join" viewBox="0 0 24 24"><path d="M17 20.41 18.41 19 15 15.59 13.59 17 17 20.41zM7.5 8H11v5.59L5.59 19 7 20.41l6-6V8h3.5L12 3.5 7.5 8z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M17 1.01 7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14zm-1-6h-3V8h-2v5H8l4 4 4-4z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></symbol>
+  <symbol id="i-logs" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="m17 7-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+</svg>
+
 <main>
+  <!-- Opens in a new tab, so a recording in progress on this page is not lost. -->
+  <a id="appBanner" class="app-banner hidden" href="https://play.google.com/store/apps/details?id=app.liverecorder.drive" target="_blank" rel="noopener">
+    <svg><use href="#i-phone"/></svg>
+    <span><b>Get the Android app</b>Keeps recording with your screen off</span>
+    <em>Install</em>
+  </a>
   <header>
-    <h1>Live Video Upload <span class="muted">→ Drive</span></h1>
-    <span id="pill" class="pill">Idle</span>
+    <button id="btnMenu" class="icon-btn" type="button" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
+    <span class="logo"><svg><use href="#i-cloud"/></svg></span>
+    <h1>Live Video <em>Upload</em></h1>
   </header>
 
-  <div class="stage">
+  <section id="account" class="account" aria-live="polite">
+    <div id="avatar" class="avatar" aria-hidden="true">?</div>
+    <div class="who">
+      <strong id="acTitle">Connect your Google Drive</strong>
+      <span id="sAccount">Not signed in</span>
+    </div>
+    <button id="btnOpenFolder" class="folder-btn hidden" type="button"><svg><use href="#i-folder"/></svg>My videos</button>
+    <button id="btnSignIn" class="gbtn" type="button">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      Sign in with Google
+    </button>
+  </section>
+
+  <div id="stage" class="stage">
     <video id="preview" playsinline muted autoplay></video>
-    <div id="placeholder" class="placeholder">Camera is off</div>
+    <div id="placeholder" class="placeholder">
+      <div class="art"><svg><use href="#i-video"/></svg></div>
+      <p>Ready when you are</p>
+      <span>Your video is saved directly to your Google Drive while you record.</span>
+    </div>
     <div id="ovRec" class="ov tl hidden"><span class="dot"></span>REC <span id="recTime">0:00</span></div>
     <div id="ovSeg" class="ov tr hidden"></div>
+    <div id="progress" class="progress hidden"><i id="progressBar"></i></div>
+    <div class="controls">
+      <button id="btnClose" type="button"><span class="round"><svg><use href="#i-video-off"/></svg></span>Camera off</button>
+      <button id="btnMain" class="shutter" type="button" data-state="camera">
+        <span class="core"><svg><use href="#i-video"/></svg><i></i></span>
+        <span id="mainLabel">Start camera</span>
+      </button>
+      <button id="btnFlip" type="button"><span class="round"><svg><use href="#i-flip"/></svg></span>Flip</button>
+    </div>
   </div>
+
+  <button id="btnQuick" class="quick" type="button" aria-label="Change recording settings">
+    <span id="chQuality"></span><span id="chSeg"></span><span id="chAudio"></span><svg><use href="#i-gear"/></svg>
+  </button>
 
   <div id="banners"></div>
 
-  <div class="controls">
-    <button id="btnMain" class="primary" type="button">Start camera</button>
-    <button id="btnFlip" type="button" title="Switch between front and back camera">Flip</button>
-    <button id="btnClose" type="button" title="Turn the camera off">Close</button>
-  </div>
-  <p class="hint">Keep the screen on and this page in front while recording. Locking the phone or switching apps
-    pauses the camera; recording continues as a new part when you come back.</p>
-
-  <div class="stats">
-    <div class="stat"><b id="stDone">0</b><span>in Drive</span></div>
-    <div class="stat"><b id="stPending">0</b><span>pending</span></div>
-    <div class="stat"><b id="stMem">0 MB</b><span>in memory</span></div>
-    <div class="stat"><b id="stFormat">–</b><span>format</span></div>
-  </div>
-
-  <section class="card">
-    <div class="row-head">
-      <h2>Segments</h2>
-      <div>
-        <button id="btnRetry" class="small" type="button" title="Retry pending uploads now">Retry now</button>
-        <button id="btnDownload" class="small" type="button" title="Download parts that are not in Drive yet">Save pending</button>
-      </div>
-    </div>
-    <ul id="list" class="list"></ul>
-    <p id="listEmpty" class="muted small-text">Finished parts appear here. A part is dropped from memory only after
-      Drive confirms it with the exact byte size.</p>
+  <section id="status" class="status" aria-live="polite">
+    <div class="badge"><svg><use id="stIcon" href="#i-cloud"/></svg></div>
+    <div><strong id="stTitle"></strong><span id="stSub"></span></div>
   </section>
 
-  <details id="settings" class="card">
-    <summary>Settings</summary>
-    <label>Google Drive account</label>
-    <p id="sAccount" class="account">Not signed in</p>
-    <div class="btns">
-      <button id="btnSignIn" class="primary small" type="button">Sign in with Google</button>
-      <button id="btnOpenFolder" class="small" type="button">Open Drive folder</button>
+  <section id="parts" class="card hidden">
+    <div class="row-head">
+      <h2 id="partsTitle">This recording</h2>
+      <div>
+        <button id="btnRetry" class="small" type="button">Retry upload</button>
+        <button id="btnDownload" class="small" type="button">Save to this device</button>
+      </div>
     </div>
-    <p class="muted small-text">Recordings go to a "Live Recorded Videos" folder in your own Google Drive, one sub-folder per
-      recording. The page can only see files it created. You can move or rename the folder in Drive.</p>
-    <div class="grid2">
-      <label>Quality <select id="sQuality"></select></label>
-      <label>Part length (seconds) <input id="sSeg" type="number" min="5" max="600" step="1" inputmode="numeric"></label>
-      <label>Format
+    <p id="saveHint" class="note hidden">Some parts are not in Drive yet. They keep uploading on their own. If your internet is poor, you can save a copy of them here.</p>
+    <ul id="list" class="list"></ul>
+    <p id="joinHint" class="note hidden">Want one video? <a href="https://tcptechnologies.github.io/video-joiner/" target="_blank" rel="noopener">Join these parts with Video Joiner</a>, best on a computer.</p>
+    <div id="earlier" class="hidden">
+      <h3>Earlier recordings, still uploading</h3>
+      <ul id="listEarlier" class="list"></ul>
+    </div>
+  </section>
+
+  <footer>
+    <p><b>Live Video Upload to Drive</b> records video with your camera in short parts and uploads each part to your own
+      Google Drive™ while you record. It can see only the files it creates. Nothing is sent to any other server.</p>
+    <p><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a></p>
+  </footer>
+</main>
+
+<dialog id="menu" class="drawer" aria-label="Menu">
+  <div class="pad">
+    <div class="me">
+      <span class="logo"><svg><use href="#i-cloud"/></svg></span>
+      <div><b>Live Video Upload</b><span id="mAccount">Not signed in</span></div>
+    </div>
+    <button id="mAbout" class="menu-item" type="button"><svg><use href="#i-info"/></svg>How it works</button>
+    <button id="mSettings" class="menu-item" type="button"><svg><use href="#i-gear"/></svg>Settings</button>
+    <button id="mFolder" class="menu-item" type="button"><svg><use href="#i-folder"/></svg>Open Drive folder</button>
+    <a class="menu-item" href="https://tcptechnologies.github.io/video-joiner/" target="_blank" rel="noopener"><svg><use href="#i-join"/></svg>Join parts into one video</a>
+    <button id="mLogs" class="menu-item" type="button"><svg><use href="#i-logs"/></svg>Logs</button>
+    <a class="menu-item" href="privacy.html" target="_blank" rel="noopener"><svg><use href="#i-shield"/></svg>Privacy policy</a>
+    <button id="mSignOut" class="menu-item danger" type="button"><svg><use href="#i-logout"/></svg>Sign out</button>
+  </div>
+</dialog>
+
+<dialog id="settings" class="sheet" aria-label="Settings">
+  <div class="pad">
+    <div class="sheet-head"><h2>Settings</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+    <label>Video quality <select id="sQuality"></select></label>
+    <label>Length of each part, in seconds <input id="sSeg" type="number" min="5" max="600" step="1" inputmode="numeric"></label>
+    <label class="check"><input id="sAudio" type="checkbox"> Record sound</label>
+    <details>
+      <summary>Advanced</summary>
+      <label>File format
         <select id="sFormat">
           <option value="auto">Auto (recommended)</option>
           <option value="mp4">MP4 (H.264 / AAC)</option>
           <option value="webm">WebM (VP8 / Opus)</option>
         </select>
       </label>
-      <label class="check"><input id="sAudio" type="checkbox"> Record audio</label>
-    </div>
-    <p id="sHint" class="muted small-text"></p>
-    <div class="btns">
-      <button id="btnSaveSettings" class="primary small" type="button">Save</button>
-    </div>
-    <p class="muted small-text">Settings are stored only in this browser. Browsers allow a Google sign-in for one hour
-      at a time; after that the page asks you to tap once to continue uploading. Recording is not interrupted.</p>
-  </details>
+      <p id="sHint" class="note"></p>
+    </details>
+    <button id="btnSaveSettings" class="primary wide" type="button">Save</button>
+    <p class="note">Settings are stored only in this browser.</p>
+  </div>
+</dialog>
 
-  <details class="card">
-    <summary>Log</summary>
+<dialog id="logs" class="sheet" aria-label="Logs">
+  <div class="pad">
+    <div class="sheet-head"><h2>Logs</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button></div>
+    <p id="techInfo" class="note"></p>
     <pre id="log"></pre>
-  </details>
+  </div>
+</dialog>
 
-  <footer class="about">
-    <p><b>About Live Video Upload to Drive.</b> Records video from your phone's camera in one-minute parts and uploads each part to
-      your own Google Drive while you record, so a recording is safe even if the phone is lost or the page closes.
-      You sign in with Google; the page can see only the files it creates, in a "Live Recorded Videos" folder in your Drive.
-      Nothing is sent to any other server.</p>
-    <p><a href="privacy.html">Privacy policy</a></p>
-  </footer>
-</main>
+<dialog id="about" class="sheet about" aria-label="How it works">
+  <div class="pad">
+    <div class="hero">
+      <button class="icon-btn" type="button" data-close aria-label="Close"><svg><use href="#i-close"/></svg></button>
+      <span class="logo"><svg><use href="#i-cloud"/></svg></span>
+      <h2>Record it. It's already in your Drive.</h2>
+      <p>Your video is uploaded to your own Google Drive™ while you record.</p>
+    </div>
+    <h3>Handy for</h3>
+    <div class="uses">
+      <div><i>🔋</i><span><b>Your video survives, even if your phone doesn't</b>Battery about to die, or worried your phone
+        may be damaged or snatched? Start recording. Every part that has uploaded is waiting in your Google Drive.</span></div>
+      <div><i>📱</i><span><b>No space on your phone? No problem</b>Videos don't pile up on your phone. Each part is held
+        only until it reaches your Google Drive, then it is deleted.</span></div>
+    </div>
+    <h3>How it works</h3>
+    <ol class="steps">
+      <li><span>Sign in with Google. The app can see only the files it creates.</span></li>
+      <li><span>Start the camera and tap the red button. The video is cut into short parts, one minute each unless you change it.</span></li>
+      <li><span>Each part uploads as you go. Tap Stop to end the recording. The next one gets its own folder.</span></li>
+    </ol>
+    <h3>Want it as one video?</h3>
+    <p class="tip">Your recording is saved in parts. Open <a href="https://tcptechnologies.github.io/video-joiner/" target="_blank" rel="noopener">Video Joiner</a> on a computer, sign in with the same
+      Google account and download it as a single video. Recordings from the Android app always join into one. Recordings
+      from this web page may come out as two or more if you flipped the camera while recording.</p>
+    <h3>Make it yours</h3>
+    <p class="tip">Change video quality, part length and sound in Settings. Videos go to a <b>Live Recorded Videos</b>
+      folder, which you can rename or move in Google Drive.</p>
+    <h3>When your Drive fills up</h3>
+    <p class="tip">A free Google account gives you 15 GB, enough for up to 15 hours of video at standard quality. When
+      space runs low, delete old recordings and empty the Drive bin, buy more storage with Google One, or
+      <b>sign in with another Google account</b> (a new one is free).</p>
+    <p class="note">On this web page, keep the screen on and the page open while recording. Follow local laws and ask
+      before recording other people.</p>
+    <button class="primary wide" type="button" data-close id="btnStarted">Get started</button>
+  </div>
+</dialog>
 
 <script>
 (() => {
@@ -215,16 +438,12 @@
   const MEMORY_WARN_BYTES = 300 * 1024 * 1024;
   const SETTINGS_KEY = 'liveRecorder.settings.v1';
 
+  const ABOUT_SEEN_KEY = 'liveRecorder.aboutSeen.v1';
+
   const $ = (id) => document.getElementById(id);
-  const el = {
-    pill: $('pill'), video: $('preview'), placeholder: $('placeholder'), ovRec: $('ovRec'), recTime: $('recTime'),
-    ovSeg: $('ovSeg'), banners: $('banners'), btnMain: $('btnMain'), btnFlip: $('btnFlip'), btnClose: $('btnClose'),
-    stDone: $('stDone'), stPending: $('stPending'), stMem: $('stMem'), stFormat: $('stFormat'),
-    btnRetry: $('btnRetry'), btnDownload: $('btnDownload'), list: $('list'), listEmpty: $('listEmpty'),
-    settings: $('settings'), sAccount: $('sAccount'), btnSignIn: $('btnSignIn'), btnOpenFolder: $('btnOpenFolder'),
-    sQuality: $('sQuality'), sSeg: $('sSeg'), sFormat: $('sFormat'), sAudio: $('sAudio'), sHint: $('sHint'),
-    btnSaveSettings: $('btnSaveSettings'), log: $('log'),
-  };
+  // Every element with an id, looked up by that id.
+  const el = Object.fromEntries([...document.querySelectorAll('[id]')].map((n) => [n.id, n]));
+  el.video = $('preview');
 
   /* ---------- helpers ---------- */
   const pad = (n, w = 2) => String(n).padStart(w, '0');
@@ -338,6 +557,7 @@
     await rootFolder();
     log(`Signed in as ${email}. Recordings go to "${ROOT_FOLDER_NAME}" in that Google Drive.`);
     up.lastError = '';
+    up.waitingForSignIn = false;
     retryAllNow();
     renderAll();
   }
@@ -420,10 +640,11 @@
     if (id !== settings.rootFolderId) { settings.rootFolderId = id; persist(); }
     return id;
   }
+  const folderName = (session) => session.replace(/_(\d\d)-(\d\d)-(\d\d)$/, '_$1:$2:$3');
   async function sessionFolder(session) {
     if (drive.sessionFolders.has(session)) return drive.sessionFolders.get(session);
     const root = await rootFolder();
-    const id = (await findFolder(session, root)) || (await createFolder(session, root));
+    const id = (await findFolder(folderName(session), root)) || (await createFolder(folderName(session), root));
     drive.sessionFolders.set(session, id);
     return id;
   }
@@ -465,6 +686,33 @@
     if (!item.uploadUrl) throw new Error('Drive did not return an upload address');
     return sendFrom(item, 0);
   }
+  // fetch cannot report upload progress, so the video data is sent with XMLHttpRequest.
+  function putWithProgress(url, body, headers, onSent) {
+    return new Promise((resolve, reject) => {
+      if (!tokenValid()) { auth.needsTap = true; reject(new AuthRequired('Google sign-in expired')); return; }
+      const x = new XMLHttpRequest();
+      x.open('PUT', url);
+      Object.entries({ ...headers, Authorization: `Bearer ${auth.token}` }).forEach(([k, v]) => x.setRequestHeader(k, v));
+      x.timeout = UPLOAD_TIMEOUT_MS;
+      x.upload.onprogress = (e) => onSent(e.loaded);
+      x.onload = () => {
+        if (x.status === 401) { auth.token = ''; auth.needsTap = true; reject(new AuthRequired('Google sign-in expired')); return; }
+        resolve({ status: x.status, ok: x.status >= 200 && x.status < 300,
+                  headers: { get: (n) => x.getResponseHeader(n) }, json: async () => JSON.parse(x.responseText) });
+      };
+      x.onerror = () => reject(new Error(navigator.onLine === false ? 'device is offline' : 'network error'));
+      x.ontimeout = () => reject(new Error('request timed out'));
+      x.send(body);
+    });
+  }
+  function showProgress(item, sent) {
+    // 100% is shown only once Drive has confirmed the file.
+    const pct = Math.min(99, Math.floor((sent / item.size) * 100) || 0);
+    if (pct === item.progress) return;
+    item.progress = pct;
+    updateRow(item);
+    renderStatus();
+  }
   function rangeEnd(resp) {
     const r = resp.headers.get('Range');
     const m = r && r.match(/-(\d+)$/);
@@ -473,8 +721,10 @@
   async function sendFrom(item, offset) {
     for (let i = 0; i < 5; i++) {
       const body = offset > 0 ? item.blob.slice(offset) : item.blob;
-      const resp = await driveFetch(item.uploadUrl, { method: 'PUT', body,
-        headers: { 'Content-Range': item.size > offset ? `bytes ${offset}-${item.size - 1}/${item.size}` : `bytes */${item.size}` } });
+      showProgress(item, offset);
+      const resp = await putWithProgress(item.uploadUrl, body,
+        { 'Content-Range': item.size > offset ? `bytes ${offset}-${item.size - 1}/${item.size}` : `bytes */${item.size}` },
+        (loaded) => showProgress(item, offset + loaded));
       if (resp.status === 200 || resp.status === 201) return { file: await resp.json(), duplicate: false };
       if (resp.status === 404 || resp.status === 410) { item.uploadUrl = ''; throw new Error('the upload session expired; starting again'); }
       if (resp.status !== 308) throw await driveError(resp);
@@ -687,8 +937,7 @@
 
   async function startRecording() {
     if (!settings.account) {
-      el.settings.open = true;
-      el.settings.scrollIntoView({ behavior: 'smooth' });
+      el.account.scrollIntoView({ behavior: 'smooth' });
       await signIn(); // this click counts as the tap Google's pop-up needs
     } else if (!tokenValid()) {
       try { await requestToken(); } catch (err) { log(`Sign-in skipped (${err.message}); parts wait until you continue.`, 'warn'); }
@@ -702,6 +951,7 @@
     rec.retryCount = 0;
     rec.pausedReason = '';
     rec.active = true;
+    startSessionView();
     try { startSegment(); } catch (err) { rec.active = false; throw err; }
     log(`Recording started: session ${rec.session}, ${rec.current.r.mimeType || rec.mime || 'browser default format'}, ` +
         `${settings.segSec}s parts.`);
@@ -811,6 +1061,7 @@
   async function uploadItem(item) {
     item.attempts++;
     item.status = 'uploading';
+    item.progress = 0;
     up.current = item;
     updateRow(item);
     renderAll();
@@ -836,8 +1087,9 @@
       up.queue.splice(up.queue.indexOf(item), 1);
       up.doneCount++;
       up.doneBytes += item.size;
+      if (item.session === rec.session) { view.done++; view.bytes += item.size; }
       up.lastError = '';
-      log(`Part ${item.part} verified in Drive as ${item.session}/${item.driveName} (${fmtBytes(item.size)}, ` +
+      log(`Part ${item.part} verified in Drive as ${folderName(item.session)}/${item.driveName} (${fmtBytes(item.size)}, ` +
           `${((Date.now() - t0) / 1000).toFixed(1)} s)${duplicate ? ', already there' : ''}.`);
     } catch (err) {
       const msg = err.name === 'AbortError' ? 'upload timed out' : (err.message || String(err));
@@ -908,26 +1160,44 @@
   function renderTime() {
     el.ovRec.classList.toggle('hidden', !rec.active);
     el.ovSeg.classList.toggle('hidden', !rec.active);
+    el.progress.classList.toggle('hidden', !rec.active);
     if (!rec.active) return;
     el.recTime.textContent = fmtDur(Date.now() - rec.sessionStart);
     const seg = rec.current;
     el.ovSeg.textContent = seg
       ? `Part ${seg.part} · ${fmtDur(Date.now() - seg.startedAt)} / ${fmtDur(settings.segSec * 1000)}`
       : (rec.pausedReason ? 'Paused' : 'Restarting…');
+    el.progressBar.style.width = seg
+      ? `${Math.min(100, (Date.now() - seg.startedAt) / (settings.segSec * 10))}%` : '0';
+  }
+
+  /* The list shows the parts of one recording (the current or last one). Parts of earlier recordings
+     appear separately, and only while they are not in Drive yet. */
+  const view = { done: 0, bytes: 0 };
+  function startSessionView() {
+    view.done = 0;
+    view.bytes = 0;
+    [...el.list.children].forEach((li) => {
+      if (li.item.status === 'done') li.remove();
+      else el.listEarlier.append(li);
+    });
   }
 
   function addRow(item) {
     const li = document.createElement('li');
     li.innerHTML = '<span class="nm"></span><span class="mt"></span><span class="st"></span>';
+    li.item = item;
     item.row = li;
-    el.list.prepend(li);
-    while (el.list.children.length > 200) el.list.lastElementChild.remove();
+    const list = item.session === rec.session ? el.list : el.listEarlier;
+    list.prepend(li);
+    while (list.children.length > 200) list.lastElementChild.remove();
     updateRow(item);
   }
   function updateRow(item) {
     const li = item.row;
     if (!li) return;
-    li.querySelector('.nm').textContent = `Part ${pad(item.part, 4)}`;
+    if (item.status === 'done' && li.parentNode === el.listEarlier) { li.remove(); return; }
+    li.querySelector('.nm').textContent = `Part ${item.part}`;
     li.querySelector('.mt').textContent = `${fmtDur(item.durationMs)} · ${fmtBytes(item.size)}`;
     const st = li.querySelector('.st');
     st.className = `st ${item.status}`;
@@ -940,7 +1210,7 @@
       a.textContent = '✓ In Drive';
       st.append(a);
     } else {
-      st.textContent = item.status === 'uploading' ? 'Uploading…'
+      st.textContent = item.status === 'uploading' ? `Uploading ${item.progress}%`
         : item.status === 'retry' ? `Retry ${item.attempts}` : 'Queued';
     }
     li.title = item.lastError ? `${item.name}\n${item.lastError}` : item.name;
@@ -949,8 +1219,7 @@
   function renderBanners() {
     const msgs = [];
     if (SUPPORT_ERROR) msgs.push(['err', SUPPORT_ERROR]);
-    if (!settings.account) msgs.push(['warn', 'Sign in with Google (Settings) so the recordings can go to your Drive.']);
-    else if (up.waitingForSignIn && up.queue.length) {
+    if (settings.account && up.waitingForSignIn && up.queue.length) {
       msgs.push(['err', `Google sign-in expired. ${up.queue.length} part(s) wait in this page until you tap below.`, 'Continue uploading']);
     }
     if (rec.pausedReason) msgs.push(['warn', rec.pausedReason]);
@@ -988,14 +1257,70 @@
   }
 
   function renderAccount() {
-    const attention = !!settings.account && up.waitingForSignIn && up.queue.length > 0;
-    el.sAccount.textContent = !settings.account ? 'Not signed in'
+    const signedIn = !!settings.account;
+    const attention = signedIn && up.waitingForSignIn && up.queue.length > 0;
+    el.account.className = `account${signedIn ? ' in' : ''}${attention ? ' attention' : ''}`;
+    el.avatar.textContent = signedIn ? settings.account[0].toUpperCase() : '?';
+    el.acTitle.textContent = signedIn ? 'Saving to your Drive' : 'Connect your Google Drive';
+    el.sAccount.textContent = !signedIn ? 'Not signed in'
       : attention ? `${settings.account} · tap "Continue uploading"` : settings.account;
-    el.sAccount.classList.toggle('attention', attention);
-    el.btnSignIn.textContent = settings.account ? 'Sign out' : 'Sign in with Google';
-    el.btnSignIn.className = settings.account ? 'small' : 'primary small';
-    el.btnSignIn.disabled = busy || (rec.active && !!settings.account);
-    el.btnOpenFolder.disabled = !settings.rootFolderId;
+    el.sAccount.title = settings.account;
+    el.btnSignIn.classList.toggle('hidden', signedIn);
+    el.btnSignIn.disabled = busy;
+    el.btnOpenFolder.classList.toggle('hidden', !settings.rootFolderId);
+    el.mAccount.textContent = settings.account || 'Not signed in';
+    el.mFolder.classList.toggle('hidden', !settings.rootFolderId);
+    el.mSignOut.classList.toggle('hidden', !signedIn);
+    el.mSignOut.disabled = busy || rec.active;
+  }
+
+  const plural = (n) => `${n} part${n === 1 ? '' : 's'}`;
+
+  // One plain-language line about whether the video is safe.
+  function renderStatus() {
+    const pending = up.queue.length;
+    const mem = up.queue.reduce((n, i) => n + (i.blob ? i.size : 0), 0);
+    let kind = '', title = '', sub = '', icon = 'i-cloud';
+    if (rec.active) {
+      kind = 'rec';
+      title = view.done ? `${plural(view.done)} safe in your Drive` : 'Recording';
+      sub = (up.current ? `Uploading part ${up.current.part}: ${up.current.progress}%. `
+            : pending ? `${plural(pending)} waiting to upload. ` : 'Each part uploads as soon as it ends. ') +
+            'Keep the screen on and this page open.';
+    } else if (pending && (up.waitingForSignIn || !settings.account)) {
+      kind = 'warn';
+      title = 'Waiting for you to sign in';
+      sub = `${plural(pending)} will upload once you do. Keep this page open.`;
+    } else if (pending) {
+      kind = 'up';
+      title = up.current ? `Uploading part ${up.current.part}: ${up.current.progress}%` : 'Uploading to your Drive…';
+      sub = `${plural(pending)} left (${fmtBytes(mem)}). Keep this page open.`;
+    } else if (view.done) {
+      kind = 'ok';
+      icon = 'i-check';
+      title = 'All safe in your Drive';
+      sub = `${plural(view.done)} · ${fmtBytes(view.bytes)}. Your next video starts again at Part 1.`;
+    }
+    el.status.className = `status ${kind}${title ? '' : ' hidden'}`;
+    el.stTitle.textContent = title;
+    el.stSub.textContent = sub;
+    el.stIcon.setAttribute('href', `#${icon}`);
+    el.status.dataset.done = String(up.doneCount);
+    el.status.dataset.pending = String(pending);
+
+    const fmt = rec.current ? (rec.current.r.mimeType || rec.mime) : (rec.mime || pickMime());
+    el.status.dataset.format = fmt || '';
+    el.techInfo.textContent = `Format: ${shortFormat(fmt)}. Waiting in memory: ${fmtBytes(mem)}.`;
+
+    el.parts.classList.toggle('hidden', !el.list.children.length && !el.listEarlier.children.length);
+    el.partsTitle.textContent = rec.active ? 'This recording' : 'Last recording';
+    el.earlier.classList.toggle('hidden', !el.listEarlier.children.length);
+    el.joinHint.classList.toggle('hidden', rec.active || pending > 0 || view.done < 2);
+    // Offered only when an upload is in trouble, not during a normal upload.
+    const stuck = pending > 1 || up.queue.some((i) => i.status === 'retry');
+    el.btnRetry.classList.toggle('hidden', !stuck);
+    el.btnDownload.classList.toggle('hidden', !stuck);
+    el.saveHint.classList.toggle('hidden', !stuck);
   }
 
   function continueUploading() {
@@ -1011,31 +1336,21 @@
   function renderAll() {
     const live = streamIsLive();
     el.placeholder.classList.toggle('hidden', !!stream);
-    el.btnMain.textContent = rec.active ? '■ Stop recording' : live ? '● Start recording' : 'Start camera';
-    el.btnMain.className = rec.active ? 'stop' : 'primary';
+    el.stage.classList.toggle('live', !!stream);
+    el.stage.classList.toggle('rec', rec.active);
+    el.mainLabel.textContent = rec.active ? 'Stop recording' : live ? 'Start recording' : 'Start camera';
+    el.btnMain.dataset.state = rec.active ? 'stop' : live ? 'record' : 'camera';
     el.btnMain.disabled = busy || !!SUPPORT_ERROR;
     el.btnFlip.disabled = busy || !live;
     el.btnClose.disabled = busy || rec.active || !stream;
 
-    const pending = up.queue.length;
-    const mem = up.queue.reduce((n, i) => n + (i.blob ? i.size : 0), 0);
-    el.stDone.textContent = String(up.doneCount);
-    el.stPending.textContent = String(pending);
-    el.stMem.textContent = fmtBytes(mem);
-    const fmt = rec.current ? (rec.current.r.mimeType || rec.mime) : (rec.mime || pickMime());
-    el.stFormat.textContent = shortFormat(fmt);
-    el.stFormat.title = fmt || '';
-    el.btnRetry.disabled = !pending;
-    el.btnDownload.disabled = !pending;
-    el.listEmpty.classList.toggle('hidden', el.list.children.length > 0);
-
-    if (rec.active) { el.pill.textContent = 'REC'; el.pill.className = 'pill rec'; }
-    else if (up.current) { el.pill.textContent = 'Uploading'; el.pill.className = 'pill up'; }
-    else if (pending) { el.pill.textContent = `${pending} pending`; el.pill.className = 'pill up'; }
-    else if (up.doneCount) { el.pill.textContent = 'All in Drive'; el.pill.className = 'pill ok'; }
-    else { el.pill.textContent = 'Idle'; el.pill.className = 'pill'; }
+    el.chQuality.textContent = (QUALITY[settings.quality] || QUALITY.standard).label.split(' · ').slice(0, 2).join(' ');
+    el.chSeg.textContent = settings.segSec % 60 ? `${settings.segSec} s parts` : `${settings.segSec / 60} min parts`;
+    el.chAudio.textContent = settings.audio ? 'Sound on' : 'Sound off';
+    el.btnQuick.disabled = rec.active;
 
     [el.sQuality, el.sSeg, el.sFormat, el.sAudio].forEach((x) => { x.disabled = rec.active; });
+    renderStatus();
     renderAccount();
     renderBanners();
   }
@@ -1084,17 +1399,36 @@
   el.btnClose.addEventListener('click', () => { if (!rec.active) { stopStream(); log('Camera off.'); renderAll(); } });
   el.btnRetry.addEventListener('click', () => { up.lastError = ''; retryAllNow(); renderAll(); });
   el.btnDownload.addEventListener('click', downloadPending);
-  el.btnSignIn.addEventListener('click', () => {
-    if (settings.account) {
-      const pending = up.queue.length;
-      if (confirm(`Sign out of ${settings.account}? Files already uploaded stay in Drive.` +
-                  (pending ? ` ${pending} part(s) not uploaded yet stay in this page until you sign in again.` : ''))) signOut();
-    } else {
-      guarded(signIn);
-    }
-  });
-  el.btnOpenFolder.addEventListener('click', () => {
+  el.btnSignIn.addEventListener('click', () => guarded(signIn));
+  function openDriveFolder() {
     if (settings.rootFolderId) window.open(`https://drive.google.com/drive/folders/${encodeURIComponent(settings.rootFolderId)}`, '_blank', 'noopener');
+  }
+  el.btnOpenFolder.addEventListener('click', openDriveFolder);
+
+  /* menu and dialogs */
+  function show(dialog) {
+    if (el.menu.open) el.menu.close();
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+  function showSettings() { fillSettingsForm(); show(el.settings); }
+  el.btnMenu.addEventListener('click', () => show(el.menu));
+  el.btnQuick.addEventListener('click', showSettings);
+  el.mSettings.addEventListener('click', showSettings);
+  el.mAbout.addEventListener('click', () => show(el.about));
+  el.mLogs.addEventListener('click', () => show(el.logs));
+  el.mFolder.addEventListener('click', () => { el.menu.close(); openDriveFolder(); });
+  el.mSignOut.addEventListener('click', () => {
+    el.menu.close();
+    const pending = up.queue.length;
+    if (confirm(`Sign out of ${settings.account}? Files already uploaded stay in Drive.` +
+                (pending ? ` ${plural(pending)} not uploaded yet stay in this page until you sign in again.` : ''))) signOut();
+  });
+  document.querySelectorAll('dialog').forEach((d) => {
+    d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close], a')) d.close(); });
+  });
+  el.about.addEventListener('close', () => {
+    try { localStorage.setItem(ABOUT_SEEN_KEY, '1'); } catch { /* private mode */ }
   });
   [el.sQuality, el.sSeg, el.sFormat, el.sAudio].forEach((x) => {
     x.addEventListener('input', renderSettingsHint);
@@ -1106,6 +1440,7 @@
     settings = next;
     persist();
     fillSettingsForm();
+    el.settings.close();
     log('Settings saved.');
     up.lastError = '';
     retryAllNow();
@@ -1127,12 +1462,15 @@
     if (rec.active || up.queue.length) { e.preventDefault(); e.returnValue = ''; }
   });
 
+  el.appBanner.classList.toggle('hidden', IS_IOS); // iPhones and iPads cannot install Android apps
   fillSettingsForm();
-  if (!settings.account) el.settings.open = true;
-  else if (!tokenValid()) up.waitingForSignIn = true; // a fresh page has no token yet; the first tap gets one
+  if (settings.account && !tokenValid()) up.waitingForSignIn = true; // a fresh page has no token yet; the first tap gets one
   if (SUPPORT_ERROR) log(SUPPORT_ERROR, 'error');
   else log(`Ready. Preferred format on this device: ${pickMime() || 'browser default'}.`);
   renderAll();
+  let aboutSeen = false;
+  try { aboutSeen = !!localStorage.getItem(ABOUT_SEEN_KEY); } catch { /* private mode */ }
+  if (!aboutSeen && !TEST) show(el.about);
 })();
 </script>
 </body>
