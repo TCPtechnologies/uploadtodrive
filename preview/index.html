@@ -200,14 +200,12 @@
   .hero h2 { font-size: 24px; margin: 14px 0 6px; line-height: 1.2; }
   .hero p { margin: 0; color: var(--muted); }
   .about h3 { font-size: 15px; color: var(--text); margin: 20px 0 10px; }
-  .uses { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .uses div { border-radius: 18px; padding: 12px; font-size: 12.5px; color: #e4e8ff; }
-  .uses b { display: block; font-size: 14px; margin: 4px 0 2px; }
-  .uses i { font-style: normal; font-size: 26px; }
+  .uses { display: grid; gap: 10px; }
+  .uses div { display: flex; gap: 14px; border-radius: 18px; padding: 14px; font-size: 13.5px; color: #e4e8ff; }
+  .uses b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .uses i { font-style: normal; font-size: 30px; }
   .uses div:nth-child(1) { background: rgba(139,92,246,.24); }
   .uses div:nth-child(2) { background: rgba(34,211,238,.18); }
-  .uses div:nth-child(3) { background: rgba(255,61,113,.2); }
-  .uses div:nth-child(4) { background: rgba(255,138,61,.2); }
   .steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
   .steps li { counter-increment: s; display: flex; gap: 12px; margin-bottom: 10px; font-size: 14px; }
   .steps li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; background: var(--brand);
@@ -258,7 +256,7 @@
     <div id="placeholder" class="placeholder">
       <div class="art"><svg><use href="#i-video"/></svg></div>
       <p>Ready when you are</p>
-      <span>Your video is saved to your Drive while you record.</span>
+      <span>Your video is saved directly to your Google Drive while you record.</span>
     </div>
     <div id="ovRec" class="ov tl hidden"><span class="dot"></span>REC <span id="recTime">0:00</span></div>
     <div id="ovSeg" class="ov tr hidden"></div>
@@ -288,10 +286,11 @@
     <div class="row-head">
       <h2 id="partsTitle">This recording</h2>
       <div>
-        <button id="btnRetry" class="small" type="button">Try again</button>
-        <button id="btnDownload" class="small" type="button">Save to device</button>
+        <button id="btnRetry" class="small" type="button">Retry upload</button>
+        <button id="btnDownload" class="small" type="button">Save to this device</button>
       </div>
     </div>
+    <p id="saveHint" class="note hidden">Some parts are not in Drive yet. They keep uploading on their own. If your internet is poor, you can save a copy of them here.</p>
     <ul id="list" class="list"></ul>
     <div id="earlier" class="hidden">
       <h3>Earlier recordings, still uploading</h3>
@@ -363,10 +362,10 @@
     </div>
     <h3>Handy for</h3>
     <div class="uses">
-      <div><i>🛡️</i><b>Personal safety</b>Uploaded parts survive a lost or broken phone.</div>
-      <div><i>🚗</i><b>Rides and trips</b>Keep a record of the journey.</div>
-      <div><i>🎉</i><b>Events</b>Shows, games and family moments.</div>
-      <div><i>🏠</i><b>Proof of condition</b>Rentals, deliveries and repairs.</div>
+      <div><i>🔋</i><span><b>Your video survives, even if your phone doesn't</b>Battery about to die, or worried your phone
+        may be damaged or snatched? Start recording. Every part that has uploaded is waiting in your Google Drive.</span></div>
+      <div><i>📱</i><span><b>No space on your phone? No problem</b>Videos don't pile up on your phone. Each part is held
+        only until it reaches your Google Drive, then it is deleted.</span></div>
     </div>
     <h3>How it works</h3>
     <ol class="steps">
@@ -378,9 +377,9 @@
     <p class="tip">Change video quality, part length and sound in Settings. Videos go to a <b>Live Recorded Videos</b>
       folder, which you can rename or move in Google Drive.</p>
     <h3>When your Drive fills up</h3>
-    <p class="tip">A free Google account has 15 GB, shared with Gmail and Photos. That is roughly 15 hours at standard
-      quality. To make room, delete old recordings and empty the Drive bin, buy more storage with Google One, or sign
-      in with another Google account. A new folder does not add space.</p>
+    <p class="tip">A free Google account gives you 15 GB, enough for up to 15 hours of video at standard quality. When
+      space runs low, delete old recordings and empty the Drive bin, buy more storage with Google One, or
+      <b>sign in with another Google account</b> (a new one is free).</p>
     <p class="note">On this web page, keep the screen on and the page open while recording. Follow local laws and ask
       before recording other people.</p>
     <button class="primary wide" type="button" data-close id="btnStarted">Get started</button>
@@ -620,10 +619,11 @@
     if (id !== settings.rootFolderId) { settings.rootFolderId = id; persist(); }
     return id;
   }
+  const folderName = (session) => session.replace(/_(\d\d)-(\d\d)-(\d\d)$/, '_$1:$2:$3');
   async function sessionFolder(session) {
     if (drive.sessionFolders.has(session)) return drive.sessionFolders.get(session);
     const root = await rootFolder();
-    const id = (await findFolder(session, root)) || (await createFolder(session, root));
+    const id = (await findFolder(folderName(session), root)) || (await createFolder(folderName(session), root));
     drive.sessionFolders.set(session, id);
     return id;
   }
@@ -665,6 +665,33 @@
     if (!item.uploadUrl) throw new Error('Drive did not return an upload address');
     return sendFrom(item, 0);
   }
+  // fetch cannot report upload progress, so the video data is sent with XMLHttpRequest.
+  function putWithProgress(url, body, headers, onSent) {
+    return new Promise((resolve, reject) => {
+      if (!tokenValid()) { auth.needsTap = true; reject(new AuthRequired('Google sign-in expired')); return; }
+      const x = new XMLHttpRequest();
+      x.open('PUT', url);
+      Object.entries({ ...headers, Authorization: `Bearer ${auth.token}` }).forEach(([k, v]) => x.setRequestHeader(k, v));
+      x.timeout = UPLOAD_TIMEOUT_MS;
+      x.upload.onprogress = (e) => onSent(e.loaded);
+      x.onload = () => {
+        if (x.status === 401) { auth.token = ''; auth.needsTap = true; reject(new AuthRequired('Google sign-in expired')); return; }
+        resolve({ status: x.status, ok: x.status >= 200 && x.status < 300,
+                  headers: { get: (n) => x.getResponseHeader(n) }, json: async () => JSON.parse(x.responseText) });
+      };
+      x.onerror = () => reject(new Error(navigator.onLine === false ? 'device is offline' : 'network error'));
+      x.ontimeout = () => reject(new Error('request timed out'));
+      x.send(body);
+    });
+  }
+  function showProgress(item, sent) {
+    // 100% is shown only once Drive has confirmed the file.
+    const pct = Math.min(99, Math.floor((sent / item.size) * 100) || 0);
+    if (pct === item.progress) return;
+    item.progress = pct;
+    updateRow(item);
+    renderStatus();
+  }
   function rangeEnd(resp) {
     const r = resp.headers.get('Range');
     const m = r && r.match(/-(\d+)$/);
@@ -673,8 +700,10 @@
   async function sendFrom(item, offset) {
     for (let i = 0; i < 5; i++) {
       const body = offset > 0 ? item.blob.slice(offset) : item.blob;
-      const resp = await driveFetch(item.uploadUrl, { method: 'PUT', body,
-        headers: { 'Content-Range': item.size > offset ? `bytes ${offset}-${item.size - 1}/${item.size}` : `bytes */${item.size}` } });
+      showProgress(item, offset);
+      const resp = await putWithProgress(item.uploadUrl, body,
+        { 'Content-Range': item.size > offset ? `bytes ${offset}-${item.size - 1}/${item.size}` : `bytes */${item.size}` },
+        (loaded) => showProgress(item, offset + loaded));
       if (resp.status === 200 || resp.status === 201) return { file: await resp.json(), duplicate: false };
       if (resp.status === 404 || resp.status === 410) { item.uploadUrl = ''; throw new Error('the upload session expired; starting again'); }
       if (resp.status !== 308) throw await driveError(resp);
@@ -1011,6 +1040,7 @@
   async function uploadItem(item) {
     item.attempts++;
     item.status = 'uploading';
+    item.progress = 0;
     up.current = item;
     updateRow(item);
     renderAll();
@@ -1038,7 +1068,7 @@
       up.doneBytes += item.size;
       if (item.session === rec.session) { view.done++; view.bytes += item.size; }
       up.lastError = '';
-      log(`Part ${item.part} verified in Drive as ${item.session}/${item.driveName} (${fmtBytes(item.size)}, ` +
+      log(`Part ${item.part} verified in Drive as ${folderName(item.session)}/${item.driveName} (${fmtBytes(item.size)}, ` +
           `${((Date.now() - t0) / 1000).toFixed(1)} s)${duplicate ? ', already there' : ''}.`);
     } catch (err) {
       const msg = err.name === 'AbortError' ? 'upload timed out' : (err.message || String(err));
@@ -1159,7 +1189,7 @@
       a.textContent = '✓ In Drive';
       st.append(a);
     } else {
-      st.textContent = item.status === 'uploading' ? 'Uploading…'
+      st.textContent = item.status === 'uploading' ? `Uploading ${item.progress}%`
         : item.status === 'retry' ? `Retry ${item.attempts}` : 'Queued';
     }
     li.title = item.lastError ? `${item.name}\n${item.lastError}` : item.name;
@@ -1233,7 +1263,8 @@
     if (rec.active) {
       kind = 'rec';
       title = view.done ? `${plural(view.done)} safe in your Drive` : 'Recording';
-      sub = (pending ? `${plural(pending)} uploading. ` : 'Each part uploads as soon as it ends. ') +
+      sub = (up.current ? `Uploading part ${up.current.part}: ${up.current.progress}%. `
+            : pending ? `${plural(pending)} waiting to upload. ` : 'Each part uploads as soon as it ends. ') +
             'Keep the screen on and this page open.';
     } else if (pending && (up.waitingForSignIn || !settings.account)) {
       kind = 'warn';
@@ -1241,7 +1272,7 @@
       sub = `${plural(pending)} will upload once you do. Keep this page open.`;
     } else if (pending) {
       kind = 'up';
-      title = 'Uploading to your Drive…';
+      title = up.current ? `Uploading part ${up.current.part}: ${up.current.progress}%` : 'Uploading to your Drive…';
       sub = `${plural(pending)} left (${fmtBytes(mem)}). Keep this page open.`;
     } else if (view.done) {
       kind = 'ok';
@@ -1263,8 +1294,11 @@
     el.parts.classList.toggle('hidden', !el.list.children.length && !el.listEarlier.children.length);
     el.partsTitle.textContent = rec.active ? 'This recording' : 'Last recording';
     el.earlier.classList.toggle('hidden', !el.listEarlier.children.length);
-    el.btnRetry.classList.toggle('hidden', !pending);
-    el.btnDownload.classList.toggle('hidden', !pending);
+    // Offered only when an upload is in trouble, not during a normal upload.
+    const stuck = pending > 1 || up.queue.some((i) => i.status === 'retry');
+    el.btnRetry.classList.toggle('hidden', !stuck);
+    el.btnDownload.classList.toggle('hidden', !stuck);
+    el.saveHint.classList.toggle('hidden', !stuck);
   }
 
   function continueUploading() {
